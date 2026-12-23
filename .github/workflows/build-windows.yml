@@ -1,0 +1,61 @@
+name: Build Windows
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+jobs:
+  build-win64:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Qt 5.15.2
+        uses: jurplel/install-qt-action@v3
+        with:
+          version: "5.15.2"
+          arch: "win64_msvc2019_64"
+          modules: "qtwebengine"
+
+      - name: Install dependencies
+        shell: bash
+        run: |
+          mkdir -p build
+          ./download_webclient.sh
+          curl -L https://aka.ms/vs/17/release/vc_redist.x64.exe > vc_redist.x64.exe
+          sed -i 's#C:\\Program Files (x86)\\Microsoft Visual Studio\\2019\\BuildTools\\VC\\Redist\\MSVC\\v142\\vcredist_x64.exe#'"$(readlink -f vc_redist.x64.exe | sed 's#/\([a-z]\)/#\1:\\#g' | tr '/' '\\' | sed 's/\\/\\\\/g')"#g" bundle/win/Bundle.wxs || true
+          curl -L https://github.com/ninja-build/ninja/releases/download/v1.12.1/ninja-win.zip > ninja.zip
+          unzip -o ninja.zip
+          mv ninja.exe build/
+          curl -L https://github.com/shinchiro/mpv-winbuild-cmake/releases/download/20240513/mpv-dev-x86_64-20240513-git-61f72bd.7z > mpv.7z
+          7z x -y mpv.7z
+          mkdir -p mpv
+          mv include mpv/ 2>/dev/null || true
+          gendef libmpv-2.dll || true
+          mv libmpv-2.dll mpv/libmpv-2.dll 2>/dev/null || true
+          mv libmpv-2.def mpv/mpv.def 2>/dev/null || true
+          mv mpv.def mpv/ 2>/dev/null || true
+          mv libmpv.dll.a mpv/ 2>/dev/null || true
+          mv mpv build/
+
+      - name: Build
+        shell: cmd
+        run: |
+          call "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat"
+          cd build
+          set PATH=%PATH%;C:\Program Files (x86)\WiX Toolset v3.11\bin;%CD%
+          cmake -GNinja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_INSTALL_PREFIX=output -DCMAKE_MAKE_PROGRAM=ninja.exe -DQTROOT=%Qt5_DIR% -DMPV_INCLUDE_DIR=mpv/include -DMPV_LIBRARY=mpv/libmpv-2.dll ..
+          if exist mpv\mpv.def lib /def:mpv\mpv.def /out:mpv\libmpv-2.dll.lib /MACHINE:X64
+          ninja
+          ninja windows_package
+
+      - name: Upload installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: JellyfinMediaPlayer-windows-x64
+          path: |
+            build/JellyfinMediaPlayer-*.exe
+            build/output/**
+          if-no-files-found: warn
+          retention-days: 14

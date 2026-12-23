@@ -1,0 +1,10 @@
+build/
+*.user
+*.user.*
+CMakeLists.txt.user
+.DS_Store
+.last_wc_version
+az-cache-fingerprint.list
+dist.tar.gz
+*.o
+*.obj

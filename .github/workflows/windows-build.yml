@@ -122,8 +122,34 @@ jobs:
           if errorlevel 1 exit /b 1
 
           cd build
+          if errorlevel 1 exit /b 1
 
           echo Qt5_DIR=%Qt5_DIR%
           echo CMAKE_EXE=%CMAKE_EXE%
 
-          "%CMAKE_EXE%" -GNinja -DCMAKE_BUILD_TYPE=RelWithDebInfo
+          "%CMAKE_EXE%" ^
+            -GNinja ^
+            -DCMAKE_BUILD_TYPE=RelWithDebInfo ^
+            -DCMAKE_INSTALL_PREFIX=output ^
+            -DCMAKE_MAKE_PROGRAM=ninja.exe ^
+            -DQTROOT=%Qt5_DIR% ^
+            -DMPV_INCLUDE_DIR=mpv\include ^
+            -DMPV_LIBRARY=mpv\libmpv-2.dll.lib ^
+            ..
+          if errorlevel 1 exit /b 1
+
+          ninja
+          if errorlevel 1 exit /b 1
+
+          ninja windows_package
+          if errorlevel 1 exit /b 1
+
+      - name: Upload installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: JellyfinMediaPlayer-windows-x64
+          path: |
+            build/JellyfinMediaPlayer-*.exe
+            build/output/**
+          if-no-files-found: warn
+          retention-days: 14

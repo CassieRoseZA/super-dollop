@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Include>
+  <?define ProductName=@APP_DISPLAY_NAME@ ?>
+  <?define ProductDesc=@APP_DISPLAY_NAME@ for Windows ?>
+  <?define ProductUUID=@APP_UPGRADE_CODE@ ?>
+  <?define ExeName=@APP_EXE_NAME@ ?>
+  <?define ShortcutGuid={@APP_SHORTCUT_GUID@} ?>
+  <?define JellyfinWebsiteUrl=https://jellyfin.org ?>
+  <?define LanguageCode=1033 ?>
+  <?define LaunchCondition_PerUser=@APP_DISPLAY_NAME@ does not allow per-user installations. Setup will now exit ?>
+  <?define OldWindowsError=@APP_DISPLAY_NAME@ requires at least Windows 7 ?>
+  <?define NewerVersionError=A newer version of Jellyfin Media Server is already installed ?>
+</Include>

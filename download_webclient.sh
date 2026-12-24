@@ -71,6 +71,7 @@ then
     then
         rm -r build/dist 2> /dev/null
         rm -r dist 2> /dev/null
+        # Extract only the jellyfin-web directory to save time/space (full server package is large ~300MB)
         mkdir -p jellyfin
         tar -xvf dist.tar.gz "jellyfin/jellyfin-web" > /dev/null && rm dist.tar.gz
         mv "jellyfin/jellyfin-web" build/dist
@@ -78,3 +79,4 @@ then
     fi
     echo "$wc_version" > .last_wc_version
 fi
+

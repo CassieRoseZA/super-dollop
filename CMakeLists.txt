@@ -56,7 +56,23 @@ include(PlayerConfiguration)
 include(InputConfiguration)
 include(ClangTidy)
 
+add_definitions(-DQS_LOG_LINE_NUMBERS -DQS_LOG_SEPARATE_THREAD)
+
+if(APPLE)
+  include(AppleConfiguration)
+elseif(WIN32)
+  include(Win32Configuration)
+elseif(UNIX AND (NOT APPLE))
+  include(LinuxConfiguration)
+endif(APPLE)
+
+if (Qt5_POSITION_INDEPENDENT_CODE)
+  SET(CMAKE_POSITION_INDEPENDENT_CODE ON)
+endif(Qt5_POSITION_INDEPENDENT_CODE)
+
 add_subdirectory(external)
 add_subdirectory(src)
 
 include(CPackConfiguration)
+
+add_custom_target(install_app_bundle COMMAND ${CMAKE_COMMAND} -P cmake_install.cmake DEPENDS JellyfinMediaPlayer)

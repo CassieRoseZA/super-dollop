@@ -75,6 +75,11 @@ jobs:
           # VC redistributable
           curl -fL -o vc_redist.x64.exe https://aka.ms/vs/17/release/vc_redist.x64.exe
 
+          # Bundle.wxs expects the VC redist at this VS 2019 BuildTools path
+          REDIST_DIR="/c/Program Files (x86)/Microsoft Visual Studio/2019/BuildTools/VC/Redist/MSVC/v142"
+          mkdir -p "$REDIST_DIR"
+          cp vc_redist.x64.exe "$REDIST_DIR/vcredist_x64.exe"
+
           # Ninja
           curl -fL -o ninja.zip https://github.com/ninja-build/ninja/releases/download/v1.12.1/ninja-win.zip
           7z x -y ninja.zip -obuild

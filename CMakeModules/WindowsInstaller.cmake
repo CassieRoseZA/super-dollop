@@ -6,6 +6,7 @@ find_program(WIX_INSIGNIA insignia)
 get_filename_component(WIX_BIN_DIR ${WIX_CANDLE} DIRECTORY)
 
 configure_file(${PROJECT_SOURCE_DIR}/bundle/win/Version.wxi.in Version.wxi)
+configure_file(${PROJECT_SOURCE_DIR}/bundle/win/Global.wxi.in Global.wxi @ONLY)
 
 set(WIX_VARIABLES -dDeploymentPath="${CMAKE_INSTALL_PREFIX}" -dOutputPath="${CMAKE_BINARY_DIR}")
 
@@ -149,7 +150,7 @@ else()
   set(INSTALLER_ARCH_STR windows-x86)
 endif()
 
-wix_create_installer(JellyfinMediaPlayer-${VERSION_STRING}-${INSTALLER_ARCH_STR}.exe
+wix_create_installer(${MAIN_NAME}-${VERSION_STRING}-${INSTALLER_ARCH_STR}.exe
                      TARGET JellyfinMediaPlayerInstaller
                      WXS_FILES "${PROJECT_SOURCE_DIR}/bundle/win/Bundle.wxs"
                      EXTENSIONS WixUtilExtension WixBalExtension

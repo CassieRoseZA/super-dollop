@@ -11,6 +11,7 @@ namespace Names
 {
   QString MainName();
   QString HelperName();
+  QString DisplayName();
 };
 
 #endif //NAMES_H

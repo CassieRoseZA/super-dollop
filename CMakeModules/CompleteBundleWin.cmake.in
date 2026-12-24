@@ -1,6 +1,6 @@
 set(PROJECT_SOURCE_DIR @PROJECT_SOURCE_DIR@)
 
-execute_process(COMMAND @QTROOT@/bin/windeployqt.exe --verbose 9 --qmldir @SOURCE_ROOT@/src/ui ${CMAKE_INSTALL_PREFIX}/JellyfinMediaPlayer.exe)
+execute_process(COMMAND @QTROOT@/bin/windeployqt.exe --verbose 9 --qmldir @SOURCE_ROOT@/src/ui ${CMAKE_INSTALL_PREFIX}/@MAIN_NAME@.exe)
 
 # on windows windeployqt doesnt install non qt libraries, let cmake do that
 # include(BundleUtilities)

@@ -1,0 +1,112 @@
+name: Build Windows
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+jobs:
+  build-win64:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Qt 5.15.2
+        uses: jurplel/install-qt-action@v3
+        with:
+          version: "5.15.2"
+          arch: "win64_msvc2019_64"
+          modules: "qtwebengine"
+
+      - name: Locate WiX Toolset
+        shell: pwsh
+        run: |
+          $wixDir = Get-ChildItem -Path "C:\Program Files (x86)" -Directory -Filter "WiX Toolset*" |
+            Sort-Object Name -Descending | Select-Object -First 1
+          if (-not $wixDir) { Write-Error "WiX Toolset not found"; exit 1 }
+          $bin = Join-Path $wixDir.FullName "bin"
+          if (-not (Test-Path (Join-Path $bin "candle.exe"))) { Write-Error "candle.exe not found in $bin"; exit 1 }
+          Write-Host "Using WiX at $bin"
+          Add-Content -Path $env:GITHUB_PATH -Value $bin
+      - name: Locate Visual Studio
+        shell: pwsh
+        run: |
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $vsPath = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          if (-not $vsPath) { Write-Error "Visual Studio with C++ tools not found"; exit 1 }
+          $vcvars = Join-Path $vsPath "VC\Auxiliary\Build\vcvars64.bat"
+          if (-not (Test-Path $vcvars)) { Write-Error "vcvars64.bat not found at $vcvars"; exit 1 }
+          Write-Host "Using $vcvars"
+          Add-Content -Path $env:GITHUB_ENV -Value "VCVARS_BAT=$vcvars"
+      - name: Install CMake 3.31
+        run: |
+          set -euo pipefail
+          curl -fL -o cmake.zip https://github.com/Kitware/CMake/releases/download/v3.31.6/cmake-3.31.6-windows-x86_64.zip
+          7z x -y cmake.zip -otools > /dev/null
+          CMAKE_EXE="$(cygpath -w "$(pwd)/tools/cmake-3.31.6-windows-x86_64/bin/cmake.exe")"
+          echo "Using $CMAKE_EXE"
+          echo "CMAKE_EXE=$CMAKE_EXE" >> "$GITHUB_ENV"
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Build Jellyfin web client
+        run: |
+          set -euo pipefail
+          git clone --depth 1 --branch v12.4 https://github.com/jellyfin/jellyfin-web.git jellyfin-web-src
+          cd jellyfin-web-src
+          npm ci
+          npm run build:production
+          mkdir -p ../web-client
+          cp -r dist/. ../web-client/
+      - name: Install dependencies
+        run: |
+          set -euo pipefail
+          mkdir -p build
+          # VC redistributable
+          curl -fL -o vc_redist.x64.exe https://aka.ms/vs/17/release/vc_redist.x64.exe
+          # Ninja
+          curl -fL -o ninja.zip https://github.com/ninja-build/ninja/releases/download/v1.12.1/ninja-win.zip
+          7z x -y ninja.zip -obuild
+          # mpv development package
+          curl -fL -o mpv.7z https://github.com/shinchiro/mpv-winbuild-cmake/releases/download/20261210/mpv-dev-x86_64-20261210-git-afd386480c.7z
+          7z x -y mpv.7z -ompv-dev
+          mkdir -p build/mpv/include
+          cp -r mpv-dev/include/. build/mpv/include/
+          # Use the archive's .def file if it ships one; otherwise the lib step in Build is skipped.
+          if [ -f mpv-dev/mpv.def ]; then
+            cp mpv-dev/mpv.def build/mpv/mpv.def
+          fi
+          cp mpv-dev/libmpv-2.dll build/mpv/libmpv-2.dll
+      - name: Build
+        shell: cmd
+        run: |
+          call "%VCVARS_BAT%"
+          if errorlevel 1 exit /b 1
+          cd build
+          rem Create the MSVC import library from the .def file before CMake configures
+          if exist mpv\mpv.def (
+            lib /def:mpv\mpv.def /out:mpv\libmpv-2.dll.lib /MACHINE:X64
+            if errorlevel 1 exit /b 1
+          )
+          echo Qt5_DIR=%Qt5_DIR%
+          echo CMAKE_EXE=%CMAKE_EXE%
+          "%CMAKE_EXE%" -GNinja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_INSTALL_PREFIX=output -DCMAKE_MAKE_PROGRAM=ninja.exe -DQTROOT=%Qt5_DIR% -DMPV_INCLUDE_DIR=mpv\include -DMPV_LIBRARY=mpv\libmpv-2.dll.lib ..
+          if errorlevel 1 exit /b 1
+          ninja
+          if errorlevel 1 exit /b 1
+          ninja windows_package
+          if errorlevel 1 exit /b 1
+      - name: Upload installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: JellyfinMediaPlayer-windows-x64
+          path: |
+            build/JellyfinMediaPlayer-*.exe
+            build/output/**
+          if-no-files-found: warn
+          retention-days: 14

@@ -146,6 +146,10 @@ jobs:
           ninja
           if errorlevel 1 exit /b 1
 
+          if not exist output mkdir output
+          copy /Y mpv\libmpv-2.dll output\
+          if errorlevel 1 exit /b 1
+
           ninja windows_package
           if errorlevel 1 exit /b 1
 

@@ -1,0 +1,34 @@
+name: Build Windows
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build-win:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build Jellyfin Media Player
+        run: |
+          call build-windows-x64.bat
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: JellyfinMediaPlayer-windows-x64
+          path: build/output/
+
+      - name: Create Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: Jellyfin Media Player 1.10.2
+          name: Jellyfin Media Player 1.10.2 (Windows)
+          files: |
+            build/output/Jellyfin Media Player.exe
+            build/output/*.zip
+            build/output/*.msi
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
